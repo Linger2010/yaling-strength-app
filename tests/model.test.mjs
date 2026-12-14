@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {groups,months} from '../public/model.js';import {sign,verify} from '../api/_auth.mjs';
+test('history ranges preserved, skipped excluded, aliases grouped',()=>{const rows=[{exercise:'Seated shoulder press',load:'15–20 lb',status:'completed'},{exercise:'Seated dumbbell shoulder press',load:'20 lb',status:'completed'},{exercise:'Seated DB shoulder press',status:'skipped'}];const g=groups(rows);assert.equal(g.length,1);assert.equal(g[0][1].length,2);assert.equal(g[0][1][0].load,'15–20 lb');});
+test('monthly counts',()=>assert.deepEqual(months([{date:'2026-07-07',status:'completed'},{date:'2026-07-08',status:'planned'}]),[['2026-07',1]]));
+test('signed sessions reject tampering and expiry',()=>{const s='x'.repeat(64),t=sign({exp:Date.now()+10000,id:'a'},s);assert.equal(verify(t,s).id,'a');assert.equal(verify(t+'x',s),null);assert.equal(verify(sign({exp:0},s),s),null);});

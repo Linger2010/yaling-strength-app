@@ -1,0 +1,16 @@
+{
+  "name": "Yaling Strength",
+  "short_name": "Strength",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#13241c",
+  "theme_color": "#13241c",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
