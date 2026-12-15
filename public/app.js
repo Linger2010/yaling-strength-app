@@ -7,11 +7,13 @@ function card(p){return add(p,'section',undefined,'card');}
 function button(p,text,fn){const b=add(p,'button',text);b.onclick=fn;return b;}
 function markdown(p,text,withChecks=false){let section=p;for(const line of String(text||'').split('\n')){const l=line.trim();if(!l)continue;if(/^\|/.test(l)){const c=l.slice(1,-1).split('|').map(x=>x.trim());if(/^[-: ]+$/.test(c[0])||/^(Block|Date|Exercise)$/i.test(c[0]))continue;const b=card(p);add(b,'h3',c.slice(0,2).join(' · '));if(c.length>2)add(b,'p',c.slice(2).filter(Boolean).join(' · '));continue;}if(/^#{1,6}\s/.test(l)){section=card(p);add(section,'h3',l.replace(/^#+\s*/,''));}else{const clean=l.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\*\*/g,'').replace(/^[-*]\s/,'');if(withChecks&&/^[-*]\s/.test(l)){const label=add(section,'label',undefined,'check'),input=el('input');input.type='checkbox';const key=l;input.checked=checks.get(key)||false;input.onchange=()=>checks.set(key,input.checked);label.append(input,el('span',clean));}else add(section,'p',clean);}}}
 function workoutPlan(p,text){
- let day=null,section=p,dayKey='',blockKey='',index=0;
+ let day=null,section=p,dayKey='',blockKey='',index=0,blockRest='';
+ function flushRest(){if(blockRest){add(section,'p',blockRest,'block-rest');blockRest='';}}
  for(const raw of String(text||'').split('\n')){
   const l=raw.trim();if(!l)continue;
   const heading=l.match(/^(#{1,6})\s+(.+)$/);
   if(heading){
+   flushRest();
    const level=heading[1].length,name=heading[2];
    if(level===1){add(p,'h2',name,'workout-week');day=null;section=p;dayKey='';blockKey='';}
    else if(level===2){day=card(p);day.classList.add('workout-day');add(day,'h3',name);section=day;dayKey=name;blockKey='';}
@@ -33,7 +35,16 @@ function workoutPlan(p,text){
    const parts=details.match(/^(.+?)(?:;\s*rest\s+(.+?))?(?:\.\s+(.+))?$/i);
    if(parts){
     add(body,'p',parts[1],'exercise-dose');
-    if(parts[2])add(body,'p','Rest: '+parts[2],'exercise-rest');
+    if(parts[2]){
+     const rest=parts[2].trim();
+     if(/^Block\s/i.test(blockKey)){
+      if(!/^transition\b/i.test(rest)){
+       const duration=rest.match(/^(\d+(?:[–-]\d+)?)\s*(?:s|sec|seconds)\b/i);
+       if(duration)blockRest='Rest: '+duration[1]+' seconds '+(/superset|tri-set/i.test(blockKey)?'after each round':'after each set');
+       else blockRest='Rest: '+rest;
+      }
+     }else add(body,'p','Rest: '+rest,'exercise-rest');
+    }
     if(parts[3]){
      const notes=parts[3].split(/(?=\b(?:Focus|Historical|Fallback):\s*)/i).filter(s=>s.trim());
      for(const note of notes){
@@ -49,6 +60,7 @@ function workoutPlan(p,text){
   else if(/^Focus:\s*/i.test(clean)){const para=add(section,'p',undefined,'day-focus');add(para,'strong','Focus: ');para.append(document.createTextNode(clean.replace(/^Focus:\s*/i,'')));}
   else add(section,'p',clean);
  }
+ flushRest();
 }
 function login(){data=null;checks.clear();main.replaceChildren();nav.hidden=true;refresh.hidden=true;const b=card(main);add(b,'h2','Your private training space');add(b,'p','Sign in with your authorized GitHub account to view workouts and progress.');const a=add(b,'a','Sign in with GitHub','action');a.href='/api/login';}
 function record(p,r){const b=card(p);add(b,'h3',r.exercise);add(b,'div',r.status==='skipped'?'Skipped':r.actual||r.load||'Load not recorded','load');add(b,'p',(r.date||'')+' · '+(r.sets_reps||''),'muted');if(r.actual&&r.actual!==r.load)add(b,'p','Original target: '+r.load);if(r.rest)add(b,'p','Rest: '+r.rest);if(r.notes)add(b,'p',r.notes);return b;}
