@@ -1,17 +1,12 @@
 # Yaling Strength App
 
-Private mobile-first read-only training viewer. Live data from the separate private training repository; no personal training data embedded in the app bundle. Static frontend and Vercel serverless functions (Node.js). Only GitHub account ID 59341597 may sign in.
+Public read-only mobile training viewer. Anyone with the production URL can view the displayed workout plans, history, progress, and personal recovery/health notes. The training and app repositories remain private; no GitHub login is required for viewers. The server-side read-only GitHub token must never be exposed to the browser. Public URLs can be forwarded or discovered; noindex is not access control.
 
 ## Deploy
-1. Import Linger2010/yaling-strength-app into Vercel, framework Other, no build command, output directory public. Note the production HTTPS domain.
-2. In GitHub Settings > Developer settings > OAuth Apps, create an OAuth App. Homepage URL = production domain; authorization callback URL = production domain + /api/callback. Generate client secret.
-3. In GitHub Settings > Developer settings > Personal access tokens > Fine-grained tokens, create a token limited to yaling-strength-training, repository Contents: Read-only (Metadata read-only automatic). Choose expiration and rotate before expiry.
-4. Vercel project Settings > Environment Variables (Production): GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_DATA_TOKEN, SESSION_SECRET (random >=32 characters, e.g. openssl rand -hex 32), APP_ORIGIN (exact HTTPS production origin, no trailing slash). Do not commit credentials or paste them into chat. Do not enable public client exposure.
-5. Redeploy after configuring environment variables. Visit production URL, sign in, check history and progress. Verify signed-out /api/data returns 401 and a different GitHub user is denied. Test refresh after a training data commit. Never disable auth to troubleshoot.
-6. On iOS Safari use Share > Add to Home Screen; Android Chrome use menu > Add to Home screen. Online connection required; no offline data cache. Temporary workout checkboxes are in memory and reset on page reload or plan change.
+Import the app repository into Vercel with framework Other, no build command, output directory public. Configure GITHUB_DATA_TOKEN as a server-only production environment variable using a fine-grained token restricted to read-only Contents of yaling-strength-training. Redeploy and verify the production page and GET /api/data work without cookies. OAuth variables are not required for the public viewer; legacy OAuth endpoints are unused. Do not enable client exposure of secrets. If Vercel deployment protection is enabled, the project owner must adjust it separately.
 
 ## Updates
-App polls while Workout visible every 15 seconds, refreshes on focus, and checks the training repository branch SHA first. Reads the same commit for all data files. Data-only commits do not trigger app builds. If data unavailable, the screen marks the last loaded snapshot as stale. Historical ranges remain literal; no guessed numeric progress chart. App code changes trigger Vercel deployment when integration is enabled.
+App polls while Workout visible every 15 seconds, refreshes on focus, and checks the training repository branch SHA first. Reads the same commit for all data files. Data-only commits do not trigger builds. If data unavailable, the screen marks the last loaded snapshot as stale. Historical ranges remain literal; no guessed numeric progress chart. App code changes trigger Vercel deployment when integration is enabled. Temporary workout checkboxes are local to the current page session and do not edit records.
 
 ## Development
-Node 22+, npm test for model/auth unit tests, Vercel CLI for local integration. Production OAuth requires the configured HTTPS callback. This initial version uses native browser DOM and CSS to avoid framework dependencies. It does not write training records, store persistent checkboxes, or expose a public data endpoint. Server configuration and production login must be tested after deployment.
+Node 22+, npm test for model/auth unit tests, Vercel CLI for local integration. Public data endpoint is GET-only and exposes only the configured training files, not credentials or arbitrary repository paths. No public editing endpoint is provided.
