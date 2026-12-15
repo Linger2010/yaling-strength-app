@@ -1,6 +1,6 @@
 import {exerciseImages} from './exercise-images.js';
 import {groups,months,title} from './model.js';
-const main=document.querySelector('#main'),sync=document.querySelector('#sync'),nav=document.querySelector('#nav'),refresh=document.querySelector('#refresh');let data=null,tab='workout',selectedDate='',selectedExercise='',busy=false,seconds=0,timer=null;const checks=new Map();
+const main=document.querySelector('#main'),sync=document.querySelector('#sync'),nav=document.querySelector('#nav'),refresh=document.querySelector('#refresh');let data=null,tab='workout',selectedDate='',selectedExercise='',busy=false,seconds=0,timer=null;const checks=new Map(),expandedDays=new Map();
 function el(tag,txt,cls){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n;}
 function add(p,tag,txt,cls){const n=el(tag,txt,cls);p.append(n);return n;}
 function card(p){return add(p,'section',undefined,'card');}
@@ -16,7 +16,17 @@ function workoutPlan(p,text){
    flushRest();
    const level=heading[1].length,name=heading[2];
    if(level===1){add(p,'h2',name,'workout-week');day=null;section=p;dayKey='';blockKey='';}
-   else if(level===2){day=card(p);day.classList.add('workout-day');add(day,'h3',name);section=day;dayKey=name;blockKey='';}
+   else if(level===2){
+    const panel=add(p,'details',undefined,'card workout-day workout-day-toggle');
+    const summary=add(panel,'summary',undefined,'workout-day-summary');
+    const split=name.split(' · ');const date=split.shift();
+    add(summary,'span',date,'workout-day-date');
+    if(split.length)add(summary,'span',split.join(' · '),'workout-day-subtitle');
+    day=add(panel,'div',undefined,'workout-day-content');
+    const key=name;panel.open=expandedDays.get(key)??false;
+    panel.addEventListener('toggle',()=>expandedDays.set(key,panel.open));
+    section=day;dayKey=name;blockKey='';
+   }
    else{if(!day){day=card(p);day.classList.add('workout-day');}section=add(day,'section',undefined,'workout-block');if(/^(Warm-up|Cooldown)/i.test(name))section.classList.add('workout-prep');if(/^Coaching notes/i.test(name))section.classList.add('workout-notes');add(section,'h4',name);blockKey=name;}
    continue;
   }
@@ -62,7 +72,7 @@ function workoutPlan(p,text){
  }
  flushRest();
 }
-function login(){data=null;checks.clear();main.replaceChildren();nav.hidden=true;refresh.hidden=true;const b=card(main);add(b,'h2','Your private training space');add(b,'p','Sign in with your authorized GitHub account to view workouts and progress.');const a=add(b,'a','Sign in with GitHub','action');a.href='/api/login';}
+function login(){data=null;checks.clear();expandedDays.clear();main.replaceChildren();nav.hidden=true;refresh.hidden=true;const b=card(main);add(b,'h2','Your private training space');add(b,'p','Sign in with your authorized GitHub account to view workouts and progress.');const a=add(b,'a','Sign in with GitHub','action');a.href='/api/login';}
 function record(p,r){const b=card(p);add(b,'h3',r.exercise);add(b,'div',r.status==='skipped'?'Skipped':r.actual||r.load||'Load not recorded','load');add(b,'p',(r.date||'')+' · '+(r.sets_reps||''),'muted');if(r.actual&&r.actual!==r.load)add(b,'p','Original target: '+r.load);if(r.rest)add(b,'p','Rest: '+r.rest);if(r.notes)add(b,'p',r.notes);return b;}
 function session(p,s){add(p,'h2',title(s));add(p,'p',s.date+' · '+s.status,'muted');const details=(s.details||'').split('\n').filter(l=>!l.startsWith('|')&&!/^###/.test(l)).join('\n');markdown(p,details);for(const r of data.records.filter(r=>r.date===s.date))record(p,r);}
 function render(){if(!data)return;main.replaceChildren();nav.hidden=false;refresh.hidden=false;for(const b of nav.querySelectorAll('button')){b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false');}
