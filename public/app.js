@@ -15,7 +15,7 @@ function workoutPlan(p,text){
    const level=heading[1].length,name=heading[2];
    if(level===1){add(p,'h2',name,'workout-week');day=null;section=p;dayKey='';blockKey='';}
    else if(level===2){day=card(p);day.classList.add('workout-day');add(day,'h3',name);section=day;dayKey=name;blockKey='';}
-   else{if(!day){day=card(p);day.classList.add('workout-day');}section=add(day,'section',undefined,'workout-block');add(section,'h4',name);blockKey=name;}
+   else{if(!day){day=card(p);day.classList.add('workout-day');}section=add(day,'section',undefined,'workout-block');if(/^(Warm-up|Cooldown)/i.test(name))section.classList.add('workout-prep');if(/^Coaching notes/i.test(name))section.classList.add('workout-notes');add(section,'h4',name);blockKey=name;}
    continue;
   }
   if(/^\|/.test(l)){markdown(section,l);continue;}
@@ -31,9 +31,22 @@ function workoutPlan(p,text){
    const body=add(row,'div',undefined,'exercise-copy'),head=add(body,'label',undefined,'exercise-title');
    head.append(input,el('span',name));
    const parts=details.match(/^(.+?)(?:;\s*rest\s+(.+?))?(?:\.\s+(.+))?$/i);
-   if(parts){add(body,'p',parts[1],'exercise-dose');if(parts[2])add(body,'p','Rest: '+parts[2],'exercise-rest');if(parts[3])add(body,'p','Focus: '+parts[3],'exercise-focus');}
-   else add(body,'p',details,'exercise-dose');
+   if(parts){
+    add(body,'p',parts[1],'exercise-dose');
+    if(parts[2])add(body,'p','Rest: '+parts[2],'exercise-rest');
+    if(parts[3]){
+     const notes=parts[3].split(/(?=\b(?:Focus|Historical|Fallback):\s*)/i).filter(s=>s.trim());
+     for(const note of notes){
+      const m=note.trim().match(/^(Focus|Historical|Fallback):\s*(.*)$/i);
+      const type=m?m[1].toLowerCase():'focus';
+      const paragraph=add(body,'p',undefined,'exercise-'+type);
+      add(paragraph,'strong',type==='historical'?'Previous performance: ':type==='fallback'?'Equipment fallback: ':'Focus: ');
+      paragraph.append(document.createTextNode(m?m[2]:note.trim()));
+     }
+    }
+   }else add(body,'p',details,'exercise-dose');
   }
+  else if(/^Focus:\s*/i.test(clean)){const para=add(section,'p',undefined,'day-focus');add(para,'strong','Focus: ');para.append(document.createTextNode(clean.replace(/^Focus:\s*/i,'')));}
   else add(section,'p',clean);
  }
 }
