@@ -66,3 +66,6 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 .day-focus{font-size:16px;line-height:1.6;color:var(--ink)}
 @media(max-width:359px){main{padding-inline:10px}.workout-day{padding:12px}.exercise-row{gap:9px}.exercise-thumb{width:62px;height:88px;flex-basis:62px}}
 @media(min-width:540px){.exercise-thumb{width:106px;height:132px;flex-basis:106px}.exercise-row{gap:18px}.exercise-title{font-size:20px}}
+
+/* Rest belongs to the block, not individual paired exercises. */
+.workout-block .block-rest{background:var(--blue-bg);color:#183D87;border:1px solid #B6C9EA;border-radius:9px;padding:12px;margin:12px 0 0;font-size:17px;font-weight:750;line-height:1.4;font-variant-numeric:tabular-nums}
