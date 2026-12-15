@@ -26,7 +26,7 @@ function workoutPlan(p,text){
    const input=el('input');input.type='checkbox';input.checked=checks.get(key)||false;input.onchange=()=>checks.set(key,input.checked);
    if(!exercise){const label=add(section,'label',undefined,'check');label.append(input,el('span',clean));continue;}
    const name=exercise[1],details=exercise[2],row=add(section,'div',undefined,'exercise-row');
-   const src=exerciseImages[name.toLowerCase()];
+   const src=exerciseImages[name.replace(/^[A-Z]\d+\.\s*/i,'').toLowerCase()];
    if(src){const img=add(row,'img',undefined,'exercise-thumb');img.src=src;img.alt=name+' reference illustration';img.loading='lazy';img.decoding='async';img.addEventListener('error',()=>img.remove());}
    const body=add(row,'div',undefined,'exercise-copy'),head=add(body,'label',undefined,'exercise-title');
    head.append(input,el('span',name));
