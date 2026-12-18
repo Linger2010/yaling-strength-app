@@ -72,3 +72,47 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 
 /* Collapsible day cards; native keyboard-accessible details/summary. */
 .workout-day-toggle{padding:0;overflow:hidden;margin:14px 0}.workout-day-summary{position:relative;display:flex;flex-direction:column;gap:3px;min-height:64px;padding:16px 48px 16px 16px;cursor:pointer;list-style:none;line-height:1.35}.workout-day-summary::-webkit-details-marker{display:none}.workout-day-summary::after{content:"";position:absolute;right:20px;top:24px;width:10px;height:10px;border-right:2px solid var(--blue);border-bottom:2px solid var(--blue);transform:rotate(45deg);transition:transform .15s ease}.workout-day-toggle[open]>.workout-day-summary::after{transform:rotate(225deg);top:29px}.workout-day-summary:focus-visible{outline:3px solid var(--blue);outline-offset:-4px;border-radius:10px}.workout-day-date{font-size:21px;font-weight:750;color:var(--ink)}.workout-day-subtitle{font-size:15px;color:var(--muted);font-weight:550}.workout-day-content{padding:4px 16px 18px;border-top:1px solid var(--line)}.workout-day-toggle[open]>.workout-day-summary{background:#EFF5FF}@media(prefers-reduced-motion:reduce){.workout-day-summary::after{transition:none}}
+
+/* Hybrid Clean Navy: journal header, athletic cards, performance metrics */
+:root{--bg:#edf2f7;--line:#dbe4ee;--blue:#2457c5}
+body{font-size:16px;line-height:1.55}
+header{background:#142b49;color:white;padding:20px 20px 18px}header small{color:#b7c9e0}header button{background:#294563;color:white;border-color:#57708c}
+main{max-width:800px}
+.workout-day-toggle{border:1px solid #d4deea;border-radius:18px;box-shadow:0 3px 14px #142b4909}
+.workout-day-toggle>.workout-day-summary,.workout-day-toggle[open]>.workout-day-summary{background:#142b49;padding:20px 48px 20px 20px}
+.workout-day-date{color:white;font-size:22px}.workout-day-subtitle{color:#dce6f4;line-height:1.5}.workout-day-summary::after{border-color:#dce6f4}
+.workout-day-content{background:#edf2f7;padding:12px 12px 20px}
+.workout-block{border:0;padding:0;margin:22px 0 0}
+.workout-block>h4{background:#dce6f2;color:#142b49;padding:12px 14px;border-radius:10px;font-size:16px;line-height:1.45}
+.exercise-row{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;background:white;border:1px solid #dbe4ee!important;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 2px 8px #142b4908}
+.exercise-row:not(:has(.exercise-thumb)){grid-template-columns:minmax(0,1fr)}
+.exercise-thumb{width:86px;height:112px;border:0;background:#f4f7fb;align-self:start}
+.exercise-copy{display:contents}
+.exercise-title{grid-column:2;grid-row:1;align-self:start;font-size:19px;align-items:center;flex-direction:row-reverse;justify-content:space-between;gap:8px}
+.exercise-row:not(:has(.exercise-thumb)) .exercise-title{grid-column:1}
+.exercise-row>.exercise-thumb{grid-column:1;grid-row:1}
+.exercise-copy> :not(.exercise-title){grid-column:1/-1}
+.exercise-dose{font-size:20px;background:#eff5ff;padding:12px;border-radius:10px;margin:0!important}
+.dose-grid{display:grid;grid-template-columns:minmax(0,.65fr) minmax(0,1fr) minmax(0,1.8fr);gap:6px}
+.dose-cell{background:#eff5ff;border-radius:9px;padding:10px 8px;min-width:0}
+.dose-label{display:block;color:#52647d;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.035em}
+.dose-value{display:block;color:#2457c5;font-size:19px;line-height:1.35;margin-top:5px;overflow-wrap:anywhere}
+.dose-cell:last-child .dose-value{font-size:16px}
+.exercise-copy .exercise-note{margin:0;padding:10px 12px;border-radius:9px;border:0}
+.exercise-note h5,.exercise-note summary{font-size:13px;font-weight:750;margin:0 0 4px;line-height:1.4}
+.exercise-note p{font-size:15px;line-height:1.55;margin:0;color:#334155}
+.exercise-copy .exercise-historical{background:#eef8f2;color:#116044}
+.exercise-historical p{color:#116044}
+.exercise-copy .exercise-focus{background:#f2f8f7;color:#115e59}
+.exercise-copy .exercise-fallback{background:#fff6e5;color:#854d0e}
+.exercise-fallback summary{min-height:40px;display:list-item;padding:10px 0;margin:0}
+.exercise-fallback p{color:#713f12;padding-bottom:6px}
+.workout-prep,.workout-notes{background:white;border:1px solid #dbe4ee;border-radius:14px;padding:14px;color:#334155}
+.workout-prep>h4{background:transparent;color:#142b49;padding:0}
+.workout-notes summary{color:#142b49;min-height:44px;padding:10px 0}
+.coach-content p{font-size:15px;border-top:1px solid #e2e8f0;padding-top:10px;margin:10px 0}
+.workout-block .block-rest{text-align:center;background:#dce6f2;border:0;color:#142b49;font-size:15px;padding:12px}
+.day-focus{background:white;border-radius:12px;padding:14px;font-size:15px}
+summary:focus-visible{outline:3px solid #2457c5;outline-offset:2px}
+@media(min-width:540px){.exercise-row{grid-template-columns:112px minmax(0,1fr);padding:18px}.exercise-thumb{width:112px;height:140px}.workout-day-content{padding:16px 20px 24px}}
+@media(max-width:359px){.exercise-row{grid-template-columns:68px minmax(0,1fr);padding:10px;gap:9px}.exercise-thumb{width:68px;height:90px}.dose-grid{grid-template-columns:1fr 1fr}.dose-cell:last-child{grid-column:1/-1}}
