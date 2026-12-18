@@ -5,9 +5,11 @@ function el(tag,txt,cls){const n=document.createElement(tag);if(txt!==undefined)
 function add(p,tag,txt,cls){const n=el(tag,txt,cls);p.append(n);return n;}
 function card(p){return add(p,'section',undefined,'card');}
 function button(p,text,fn){const b=add(p,'button',text);b.onclick=fn;return b;}
-function markdown(p,text,withChecks=false){let section=p;for(const line of String(text||'').split('\n')){const l=line.trim();if(!l)continue;if(/^\|/.test(l)){const c=l.slice(1,-1).split('|').map(x=>x.trim());if(/^[-: ]+$/.test(c[0])||/^(Block|Date|Exercise)$/i.test(c[0]))continue;const b=card(p);add(b,'h3',c.slice(0,2).join(' · '));if(c.length>2)add(b,'p',c.slice(2).filter(Boolean).join(' · '));continue;}if(/^#{1,6}\s/.test(l)){section=card(p);add(section,'h3',l.replace(/^#+\s*/,''));}else{const clean=l.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\*\*/g,'').replace(/^[-*]\s/,'');if(withChecks&&/^[-*]\s/.test(l)){const label=add(section,'label',undefined,'check'),input=el('input');input.type='checkbox';const key=l;input.checked=checks.get(key)||false;input.onchange=()=>checks.set(key,input.checked);label.append(input,el('span',clean));}else add(section,'p',clean);}}}
+function markdown(p,text,withChecks=false){let section=p;for(const line of String(text||'').split('\n')){const l=line.trim();if(!l)continue;if(/^\|/.test(l)){const c=l.slice(1,-1).split('|').map(x=>x.trim());if(/^[-: ]+$/.test(c[0])||/^(Block|Date|Exercise)$/i.test(c[0]))continue;const b=card(p);add(b,'h3',c.slice(0,2).join(' · '));if(c.length>2)add(b,'p',c.slice(2).filter(Boolean).join(' · '));continue;}if(/^#{1,6}\s/.test(l)){section=card(p);add(section,'h3',l.replace(/^#+\s*/,''));}else{const clean=l.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\*\*/g,'').replace(/^[-*]\s/,'');if(withChecks&&/^[-*]\s/.test(l)){const label=add(section,'label',undefined,'check'),input=el('input');input.type='checkbox';const key=l;input.checked=checks.get(key)||false;input.onchange=()=>checks.set(key,input.checked);label.append(input,el('span',clean));}else if(section.classList.contains('coach-content')){for(const sentence of clean.split(/(?<=[.!?])\s+(?=[A-Z])/))add(section,'p',sentence);}else add(section,'p',clean);}}}
 function workoutPlan(p,text){
  let day=null,section=p,dayKey='',blockKey='',index=0,blockRest='';
+ function renderExerciseNote(body,type,value){const labels={historical:'Previous performance',focus:'Technique',fallback:'Alternatives & modifications',progress:'Progression'};const wrap=add(body,type==='fallback'?'details':'div',undefined,'exercise-note exercise-'+type);add(wrap,type==='fallback'?'summary':'h5',labels[type]);add(wrap,'p',value);}
+ function dose(body,value){const m=value.match(/^(\d+)\s*[×x]\s*([^,;]+),\s*(.+)$/i);if(!m){add(body,'p',value,'exercise-dose');return;}const grid=add(body,'div',undefined,'dose-grid');for(const [label,val] of [['Sets',m[1]],['Reps / time',m[2]],['Load / guidance',m[3]]]){const cell=add(grid,'div',undefined,'dose-cell');add(cell,'span',label,'dose-label');add(cell,'strong',val,'dose-value');}}
  function flushRest(){if(blockRest){add(section,'p',blockRest,'block-rest');blockRest='';}}
  for(const raw of String(text||'').split('\n')){
   const l=raw.trim();if(!l)continue;
@@ -27,12 +29,13 @@ function workoutPlan(p,text){
     panel.addEventListener('toggle',()=>expandedDays.set(key,panel.open));
     section=day;dayKey=name;blockKey='';
    }
-   else{if(!day){day=card(p);day.classList.add('workout-day');}section=add(day,'section',undefined,'workout-block');if(/^(Warm-up|Cooldown)/i.test(name))section.classList.add('workout-prep');if(/^Coaching notes/i.test(name))section.classList.add('workout-notes');add(section,'h4',name);blockKey=name;}
+   else{if(!day){day=card(p);day.classList.add('workout-day');}section=add(day,'section',undefined,'workout-block');if(/^(Warm-up|Cooldown)/i.test(name))section.classList.add('workout-prep');if(/^Coaching notes/i.test(name)){section.classList.add('workout-notes');const fold=add(section,'details');add(fold,'summary',name);section=add(fold,'div',undefined,'coach-content');}else add(section,'h4',name);blockKey=name;}
    continue;
   }
   if(/^\|/.test(l)){markdown(section,l);continue;}
   const clean=l.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\*\*/g,'').replace(/^[-*]\s/,'');
   if(/^[-*]\s/.test(l)){
+   if(/^Rest:\s*/i.test(clean)&&/^Block\s/i.test(blockKey)){blockRest=clean;continue;}
    const exercise=clean.match(/^(.+?)\s+—\s+(.+)$/);
    const key=JSON.stringify([dayKey,blockKey,index++,l]);
    const input=el('input');input.type='checkbox';input.checked=checks.get(key)||false;input.onchange=()=>checks.set(key,input.checked);
@@ -44,7 +47,7 @@ function workoutPlan(p,text){
    head.append(input,el('span',name));
    const parts=details.match(/^(.+?)(?:;\s*rest\s+(.+?))?(?:\.\s+(.+))?$/i);
    if(parts){
-    add(body,'p',parts[1],'exercise-dose');
+    dose(body,parts[1]);
     if(parts[2]){
      const rest=parts[2].trim();
      if(/^Block\s/i.test(blockKey)){
@@ -56,14 +59,16 @@ function workoutPlan(p,text){
      }else add(body,'p','Rest: '+rest,'exercise-rest');
     }
     if(parts[3]){
+     const parsedNotes=[];
      const notes=parts[3].split(/(?=\b(?:Focus|Historical|Fallback):\s*)/i).filter(s=>s.trim());
      for(const note of notes){
       const m=note.trim().match(/^(Focus|Historical|Fallback):\s*(.*)$/i);
       const type=m?m[1].toLowerCase():'focus';
-      const paragraph=add(body,'p',undefined,'exercise-'+type);
-      add(paragraph,'strong',type==='historical'?'Previous performance: ':type==='fallback'?'Equipment fallback: ':'Focus: ');
-      paragraph.append(document.createTextNode(m?m[2]:note.trim()));
+      const value=m?m[2]:note.trim();
+      const item={type,value};
+      parsedNotes.push(item);
      }
+     for(const item of parsedNotes.sort((a,b)=>({historical:0,focus:1,fallback:2}[a.type]-{historical:0,focus:1,fallback:2}[b.type]))) renderExerciseNote(body,item.type,item.value);
     }
    }else add(body,'p',details,'exercise-dose');
   }
