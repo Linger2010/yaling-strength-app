@@ -9,7 +9,7 @@ function markdown(p,text,withChecks=false){let section=p;for(const line of Strin
 function workoutPlan(p,text){
  let day=null,section=p,dayKey='',blockKey='',index=0,blockRest='';
  function renderExerciseNote(body,type,value){const labels={historical:'Previous performance',focus:'Technique',fallback:'Alternatives & modifications',progress:'Progression'};const wrap=add(body,type==='fallback'?'details':'div',undefined,'exercise-note exercise-'+type);add(wrap,type==='fallback'?'summary':'h5',labels[type]);add(wrap,'p',value);}
- function dose(body,value){const m=value.match(/^(\d+)\s*[×x]\s*([^,;]+),\s*(.+)$/i);if(!m){add(body,'p',value,'exercise-dose');return;}const grid=add(body,'div',undefined,'dose-grid');for(const [label,val] of [['Sets',m[1]],['Reps / time',m[2]],['Load / guidance',m[3]]]){const cell=add(grid,'div',undefined,'dose-cell');add(cell,'span',label,'dose-label');add(cell,'strong',val,'dose-value');}}
+ function dose(body,value){const m=value.match(/^(\d+)\s*[×x]\s*([^,;]+),\s*(.+)$/i);if(!m){add(body,'p',value,'exercise-dose');return;}const grid=add(body,'div',undefined,'dose-grid');for(const [label,val] of [['Sets',m[1]],['Reps / time',m[2]],['Load / guidance',m[3]]]){const cell=add(grid,'div',undefined,'dose-cell');add(cell,'span',label,'dose-label');if(label==='Load / guidance'){const pieces=val.split(/;\s*(?=trial|no |fallback|start|adjust|use |if |machine|progress)/i);add(cell,'strong',pieces.shift(),'dose-value');if(pieces.length)renderExerciseNote(body,'progress',pieces.join('; '));}else add(cell,'strong',val,'dose-value');}}
  function flushRest(){if(blockRest){add(section,'p',blockRest,'block-rest');blockRest='';}}
  for(const raw of String(text||'').split('\n')){
   const l=raw.trim();if(!l)continue;
@@ -45,7 +45,7 @@ function workoutPlan(p,text){
    if(src){const img=add(row,'img',undefined,'exercise-thumb');img.src=src;img.alt=name+' reference illustration';img.loading='lazy';img.decoding='async';img.addEventListener('error',()=>img.remove());}
    const body=add(row,'div',undefined,'exercise-copy'),head=add(body,'label',undefined,'exercise-title');
    head.append(input,el('span',name));
-   const parts=details.match(/^(.+?)(?:;\s*rest\s+(.+?))?(?:\.\s+(.+))?$/i);
+   const normalized=details.replace(/;\s*(?=(?:Focus|Historical|Fallback):)/gi,'. ');const parts=normalized.match(/^(.+?)(?:;\s*rest\s+(.+?))?(?:\.\s+(.+))?$/i);
    if(parts){
     dose(body,parts[1]);
     if(parts[2]){
