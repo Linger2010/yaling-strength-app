@@ -8,7 +8,7 @@ function button(p,text,fn){const b=add(p,'button',text);b.onclick=fn;return b;}
 function markdown(p,text,withChecks=false){let section=p;for(const line of String(text||'').split('\n')){const l=line.trim();if(!l)continue;if(/^\|/.test(l)){const c=l.slice(1,-1).split('|').map(x=>x.trim());if(/^[-: ]+$/.test(c[0])||/^(Block|Date|Exercise)$/i.test(c[0]))continue;const b=card(p);add(b,'h3',c.slice(0,2).join(' · '));if(c.length>2)add(b,'p',c.slice(2).filter(Boolean).join(' · '));continue;}if(/^#{1,6}\s/.test(l)){section=card(p);add(section,'h3',l.replace(/^#+\s*/,''));}else{const clean=l.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\*\*/g,'').replace(/^[-*]\s/,'');if(withChecks&&/^[-*]\s/.test(l)){const label=add(section,'label',undefined,'check'),input=el('input');input.type='checkbox';const key=l;input.checked=checks.get(key)||false;input.onchange=()=>checks.set(key,input.checked);label.append(input,el('span',clean));}else if(section.classList.contains('coach-content')){for(const sentence of clean.split(/(?<=[.!?])\s+(?=[A-Z])/))add(section,'p',sentence);}else add(section,'p',clean);}}}
 function workoutPlan(p,text){
  let day=null,section=p,dayKey='',blockKey='',index=0,blockRest='';
- function renderExerciseNote(body,type,value){const labels={historical:'Previous performance',focus:'Technique',fallback:'Alternatives & modifications',progress:'Progression'};const wrap=add(body,type==='fallback'?'details':'div',undefined,'exercise-note exercise-'+type);add(wrap,type==='fallback'?'summary':'h5',labels[type]);add(wrap,'p',value);}
+ function renderExerciseNote(body,type,value){const labels={historical:'Previous performance',focus:'Technique',occupied:'If the equipment is occupied',heavy:'If it is too heavy',fallback:'Alternatives & modifications',progress:'Progression'};const wrap=add(body,type==='fallback'?'details':'div',undefined,'exercise-note exercise-'+type);add(wrap,type==='fallback'?'summary':'h5',labels[type]);add(wrap,'p',value);}
  function dose(body,value){const m=value.match(/^(\d+)\s*[×x]\s*([^,;]+),\s*(.+)$/i);if(!m){add(body,'p',value,'exercise-dose');return;}const grid=add(body,'div',undefined,'dose-grid');for(const [label,val] of [['Sets',m[1]],['Reps / time',m[2]],['Load / guidance',m[3]]]){const cell=add(grid,'div',undefined,'dose-cell');add(cell,'span',label,'dose-label');if(label==='Load / guidance'){const pieces=val.split(/;\s*(?=trial|no |fallback|start|adjust|use |if |machine|progress)/i);add(cell,'strong',pieces.shift(),'dose-value');if(pieces.length)renderExerciseNote(body,'progress',pieces.join('; '));}else add(cell,'strong',val,'dose-value');}}
  function flushRest(){if(blockRest){add(section,'p',blockRest,'block-rest');blockRest='';}}
  for(const raw of String(text||'').split('\n')){
@@ -45,7 +45,7 @@ function workoutPlan(p,text){
    if(src){const img=add(row,'img',undefined,'exercise-thumb');img.src=src;img.alt=name+' reference illustration';img.loading='lazy';img.decoding='async';img.addEventListener('error',()=>img.remove());}
    const body=add(row,'div',undefined,'exercise-copy'),head=add(body,'label',undefined,'exercise-title');
    head.append(input,el('span',name));
-   const normalized=details.replace(/;\s*(?=(?:Focus|Historical|Fallback):)/gi,'. ');const parts=normalized.match(/^(.+?)(?:;\s*rest\s+(.+?))?(?:\.\s+(.+))?$/i);
+   const normalized=details.replace(/;\s*(?=(?:Focus|Historical|If occupied|If too heavy|Fallback):)/gi,'. ');const parts=normalized.match(/^(.+?)(?:;\s*rest\s+(.+?))?(?:\.\s+(.+))?$/i);
    if(parts){
     dose(body,parts[1]);
     if(parts[2]){
@@ -60,15 +60,15 @@ function workoutPlan(p,text){
     }
     if(parts[3]){
      const parsedNotes=[];
-     const notes=parts[3].split(/(?=\b(?:Focus|Historical|Fallback):\s*)/i).filter(s=>s.trim());
+     const notes=parts[3].split(/(?=\b(?:Focus|Historical|If occupied|If too heavy|Fallback):\s*)/i).filter(s=>s.trim());
      for(const note of notes){
-      const m=note.trim().match(/^(Focus|Historical|Fallback):\s*(.*)$/i);
-      const type=m?m[1].toLowerCase():'focus';
+      const m=note.trim().match(/^(Focus|Historical|If occupied|If too heavy|Fallback):\s*(.*)$/i);
+      const type=m?m[1].toLowerCase().replace('if occupied','occupied').replace('if too heavy','heavy'):'focus';
       const value=m?m[2]:note.trim();
       const item={type,value};
       parsedNotes.push(item);
      }
-     for(const item of parsedNotes.sort((a,b)=>({historical:0,focus:1,fallback:2}[a.type]-{historical:0,focus:1,fallback:2}[b.type]))) renderExerciseNote(body,item.type,item.value);
+     for(const item of parsedNotes.sort((a,b)=>({historical:0,focus:1,occupied:2,heavy:3,fallback:4}[a.type]-{historical:0,focus:1,occupied:2,heavy:3,fallback:4}[b.type]))) renderExerciseNote(body,item.type,item.value);
     }
    }else add(body,'p',details,'exercise-dose');
   }
